@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Awk!</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden; /* Hide overflow from confetti */
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            transition: background-color 0.8s ease; /* Smooth background transitions */
+        }
+
+        /* Page specific styles */
+        #page1 {
+            background: linear-gradient(to right top, #ffcc00, #ff6699, #66ccff);
+        }
+        #page2 {
+            background: linear-gradient(to right bottom, #87ceeb, #add8e6, #e0ffff);
+            color: #333;
+            text-shadow: none;
+        }
+        #page3 {
+            background: linear-gradient(to top left, #ffe4e1, #ffc0cb, #ffe4e1);
+            color: #555;
+            text-shadow: none;
+        }
+        #page4 {
+            background: radial-gradient(circle, #fcf8e3, #ffd700, #ff6347);
+            color: #333;
+            text-shadow: none;
+        }
+
+
+        .page-content {
+            position: absolute; /* Allow pages to stack */
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease-in-out, visibility 1s ease-in-out;
+            text-align: center;
+        }
+
+        .page-content.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .container {
+            max-width: 900px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            animation: fadeIn 1.5s ease-out; /* Apply to containers of pages 2-4 */
+            display: flex; /* For flexible content arrangement */
+            flex-direction: column; /* Stack elements vertically by default */
+            align-items: center;
+        }
+
+        #page1 h1 {
+            font-size: 5em;
+            margin-bottom: 30px;
+            animation: bounce 2s infinite;
+        }
+
+        #page2 h2, #page3 h2, #page4 h2 {
+            font-size: 2.5em;
+            color: #e91e63; /* Pink header */
+            margin-bottom: 25px;
+        }
+        #page3 h2 { color: #8a2be2; } /* Blue-violet header for page 3 */
+        #page4 h2 { color: #ff4500; animation: pulse 2s infinite; } /* Orange-red header for page 4 */
+
+
+        #page2 p, #page3 p, #page4 p {
+            font-size: 1.3em;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+        #page3 p { font-size: 1.4em; line-height: 1.7; }
+        /* Removed text-related styles for page 4 p tags as there's no text */
+
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            background-color: #ff6699;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-top: 20px; /* Space from content */
+        }
+
+        button:hover {
+            background-color: #ff3366;
+            transform: scale(1.05);
+        }
+        #page2 button { background-color: #e91e63; }
+        #page2 button:hover { background-color: #d81b60; }
+        #page3 button { background-color: #8a2be2; }
+        #page3 button:hover { background-color: #7b1fa2; }
+
+
+        /* Confetti CSS */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ffd700; /* Gold */
+            animation: fall 5s infinite;
+            opacity: 0;
+            border-radius: 50%; /* Make some round */
+        }
+        .confetti:nth-child(2n) { background-color: #ff69b4; /* Hot Pink */ border-radius: 0; transform: rotate(45deg); }
+        .confetti:nth-child(3n) { background-color: #00ced1; /* Dark Turquoise */ }
+        .confetti:nth-child(4n) { background-color: #9370db; /* Medium Purple */ }
+        .confetti:nth-child(5n) { background-color: #ffa07a; /* Light Salmon */ border-radius: 0; }
+
+        @keyframes fall {
+            0% { transform: translateY(-100px) rotateZ(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotateZ(720deg); opacity: 0; }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-30px);}
+            60% {transform: translateY(-15px);}
+        }
+
+        /* Image row for page 3 */
+        .image-row {
+            display: flex; /* Use flexbox for a single row */
+            flex-wrap: wrap; /* Allow wrapping if screen is too small */
+            justify-content: center; /* Center images in the row */
+            gap: 15px; /* Space between images */
+            margin-top: 20px;
+            width: 100%;
+            max-width: 800px; /* Limit row width */
+        }
+
+        .image-row img {
+            width: calc(25% - 15px); /* Approximately 4 images per row with gap */
+            height: 150px; /* Fixed height for consistency */
+            object-fit: cover;
+            border-radius: 10px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .image-row img:hover {
+            transform: scale(1.05);
+        }
+
+        /* Video for the last slide */
+        .celebration-video {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            margin-top: 30px; /* Space from top if there was content */
+            animation: zoomIn 1s ease-out;
+        }
+
+        /* General Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes popUp {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            #page1 h1 { font-size: 3em; }
+            #page2 h2, #page3 h2, #page4 h2 { font-size: 2em; }
+            #page2 p, #page3 p { font-size: 1em; }
+            .image-row img { width: calc(50% - 15px); /* 2 images per row on smaller screens */ }
+            .container { padding: 20px; }
+            button { padding: 10px 20px; font-size: 1em; }
+        }
+         @media (max-width: 480px) {
+            .image-row img { width: calc(100% - 15px); /* 1 image per row on very small screens */ }
+        }
+    </style>
+</head>
+<body>
+    <audio id="birthdayMusic" loop autoplay>
+        <source src="musik.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <!-- Page 1: Happy Birthday Awk -->
+    <div id="page1" class="page-content active">
+        <h1>HAPPY BIRTHDAY AWAK!</h1>
+        <button onclick="nextPage()">Next</button>
+    </div>
+
+    <!-- Page 2: First Wishes (Updated Malay Text) -->
+    <div id="page2" class="page-content">
+        <div class="container">
+            <h2>HAPPY BIRTHDAY!</h2>
+            <p>Hai, selamat menua satu tahun hehehe. Semoga diumur awak 22 ni (ceyhh baru nk 22😏) rezeki awak makin bertambah, segala yang awak nak buat makin senang, dapat groupmate yang function, and semoga dapat grad on time. Sorry kalau saya sokmo susahkan awak, serabutkan kepala awak, menghabiskan masa awak, menghabiskan duit awak, and banyak lagi lah. TQ tau sebab ermmm... tq sebab suka saya. Tak tahulah nak oyak gano tapi saya harap we'll really end up together sebab saya taknak sakitkan hati awak lepas awak layan saya baik and saya pon taknak lalui benda yang sama sekali lagi. Sorry tak mampu jadi yang terbaik untuk awak. Papepon TQ n lobe u.</p>
+            <button onclick="nextPage()">Next</button>
+        </div>
+    </div>
+
+    <!-- Page 3: More Wishes with 4 Photos in a Row (Updated Cringe Text) -->
+    <div id="page3" class="page-content">
+        <div class="container">
+            <h2>awak awak...</h2>
+            <p style="font-size: 2em; font-weight: bold; color: #e91e63;">SAAAAAAAAAAAAAAAAYYAAAAAAAAAAAAAAAAAAAANGGGGGGGGGGGGGG<br>AWAAAAAKK<br>(hehehe sorry cringe)</p>
+            <div class="image-row">
+                <img src="gamba1.jpg" alt="Birthday Photo 1">
+                <img src="gamba2.jpg" alt="Birthday Photo 2">
+                <img src="gamba3.jpg" alt="Birthday Photo 3">
+                <img src="gamba4.jpg" alt="Birthday Photo 4">
+            </div>
+            <button onclick="nextPage()">Final Celebration!</button>
+        </div>
+    </div>
+
+    <!-- Page 4: Final Celebration (Video Only) -->
+    <div id="page4" class="page-content">
+        <div class="container">
+            <video class="celebration-video" controls autoplay loop muted>
+                <source src="vid.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        const totalPages = 4;
+        const pageElements = [];
+        const body = document.body;
+        const music = document.getElementById('birthdayMusic');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            for (let i = 1; i <= totalPages; i++) {
+                pageElements.push(document.getElementById(`page${i}`));
+            }
+            showPage(currentPage); // Show the first page initially
+
+            music.volume = 0.3; // Adjust volume
+            // Attempt to play music, handle autoplay restrictions
+            music.play().catch(e => console.log("Autoplay blocked:", e));
+
+            // A common workaround for autoplay restrictions: play on first user interaction
+            document.body.addEventListener('click', () => {
+                if (music.paused) {
+                    music.play();
+                }
+                 // Also try to play video on first interaction if it was blocked
+                const videoElement = document.querySelector('#page4 video');
+                if (videoElement && videoElement.paused) {
+                    videoElement.play().catch(e => console.log("Video autoplay blocked:", e));
+                }
+            }, { once: true });
+
+            createConfetti(); // Add confetti to the first page only
+        });
+
+        function showPage(pageNumber) {
+            pageElements.forEach((page, index) => {
+                if (index + 1 === pageNumber) {
+                    page.classList.add('active');
+                    // If it's the video page, try to play the video
+                    if (pageNumber === 4) {
+                        const videoElement = page.querySelector('video');
+                        if (videoElement) {
+                            videoElement.currentTime = 0; // Reset video to start
+                            videoElement.play().catch(e => console.log("Video play blocked:", e));
+                        }
+                    }
+                } else {
+                    page.classList.remove('active');
+                    // Pause video if navigating away from video page
+                    if (index + 1 === 4) {
+                        const videoElement = page.querySelector('video');
+                        if (videoElement) {
+                            videoElement.pause();
+                        }
+                    }
+                }
+            });
+             // Update body background for each page
+            body.id = `page${pageNumber}`;
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                currentPage++;
+                showPage(currentPage);
+            } else {
+                // Optionally loop back or show a final message
+                console.log("End of birthday wishes!");
+            }
+        }
+
+        function createConfetti() {
+            const confettiCount = 50; // Number of confetti pieces
+            const confettiContainer = document.getElementById('page1'); // Only add to page1
+            if (!confettiContainer) return;
+
+            for (let i = 0; i < confettiCount; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.animationDelay = Math.random() * -5 + 's'; // Stagger animations
+                confetti.style.animationDuration = (Math.random() * 3 + 4) + 's'; // Random duration
+                confetti.style.opacity = Math.random();
+                confettiContainer.appendChild(confetti);
+            }
+        }
+    </script>
+</body>
+</html>
